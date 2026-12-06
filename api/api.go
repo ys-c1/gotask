@@ -5,6 +5,7 @@ import (
 	"gotask/internal/dag"
 	"gotask/internal/gate"
 	"gotask/internal/model"
+	"gotask/internal/priority"
 	"gotask/internal/retry"
 	"gotask/internal/schedule"
 )
@@ -18,6 +19,19 @@ type (
 	Graph   = dag.Graph
 	Budget  = retry.Budget
 	Machine = gate.Machine
+
+	// 优先级老化调度。
+	AgingItem     = priority.Item
+	AgingConfig   = priority.Config
+	PriorityQueue = priority.Queue
+	AgingMonitor  = priority.Monitor
+	AgingAlert    = priority.Alert
+	AgingStats    = priority.ClassStats
+	AgingSpec     = priority.Spec
+	AgingResult   = priority.Result
+	AgingSweepRow = priority.SweepRow
+	AgingRange    = priority.RangeReport
+	AgingCapDemo  = priority.CapDemoRow
 )
 
 // Options 是所有可调参数的唯一入口。
@@ -52,3 +66,39 @@ func PlanCatchUp(p Plan, lastRun, now int) int { return schedule.Plan(p, lastRun
 
 // NewGate 建审批闸门。
 func NewGate(g Gate) (*Machine, error) { return gate.New(g) }
+
+// DefaultAgingSpec 返回老化对照仿真的标定 workload（一天、高低两档）。
+func DefaultAgingSpec() AgingSpec { return priority.DefaultSpec() }
+
+// NewPriorityQueue 建带老化与上限的优先级队列。
+func NewPriorityQueue(cfg AgingConfig) *PriorityQueue { return priority.New(cfg) }
+
+// CeilingAgingConfig 构造“老化到最高优先级档即封顶”的配置。
+func CeilingAgingConfig(alpha float64, highPrio int) AgingConfig {
+	return priority.CeilingConfig(alpha, highPrio)
+}
+
+// RunAgingSimulation 用给定配置跑一次标定场景仿真。
+func RunAgingSimulation(s AgingSpec, cfg AgingConfig) *AgingResult {
+	return priority.Run(s, cfg)
+}
+
+// AgingSweep 对一组老化系数跑对照扫描；capped=true 使用天花板封顶。
+func AgingSweep(s AgingSpec, alphas []float64, capped bool) []AgingSweepRow {
+	return priority.Sweep(s, alphas, capped)
+}
+
+// AnalyzeAgingRange 按低优饥饿/高优延迟两条预算推导系数可行区间与两端行。
+func AnalyzeAgingRange(s AgingSpec, alphas []float64, lowStarveBudget, highBreachBudget, alphaRec float64) *AgingRange {
+	return priority.Analyze(s, alphas, lowStarveBudget, highBreachBudget, alphaRec)
+}
+
+// NewAgingMonitor 建饥饿检测监控器；starveThreshold 为饥饿秒数，cooldownSec 为同组告警冷却。
+func NewAgingMonitor(starveThreshold, cooldownSec int) *AgingMonitor {
+	return priority.NewMonitor(starveThreshold, cooldownSec)
+}
+
+// AgingCapDemoRows 演示有帽/无帽老化在“古老低优 vs 全新高优”场景下的裁决差异。
+func AgingCapDemoRows(alpha float64, waitedSec int) []AgingCapDemo {
+	return priority.CapDemo(alpha, waitedSec)
+}

@@ -5,6 +5,7 @@ import (
 	"gotask/internal/dag"
 	"gotask/internal/gate"
 	"gotask/internal/model"
+	"gotask/internal/replay"
 	"gotask/internal/retry"
 	"gotask/internal/schedule"
 )
@@ -18,6 +19,23 @@ type (
 	Graph   = dag.Graph
 	Budget  = retry.Budget
 	Machine = gate.Machine
+
+	ReplayRule       = replay.Rule
+	ReplayMessage    = replay.Message
+	ReplayGroup      = replay.Group
+	ReplayPlan       = replay.Plan
+	ReplayCheckpoint = replay.Checkpoint
+	ReplayReport     = replay.Report
+	ReplayOptions    = replay.Options
+	ReplaySimResult  = replay.SimResult
+	ReplayWorkload   = replay.Workload
+)
+
+// 重放规则。
+const (
+	ReplayByEnqueue          = replay.ByEnqueue
+	ReplayByBusinessTime     = replay.ByBusinessTime
+	ReplayByBusinessTimeTopo = replay.ByBusinessTimeTopo
 )
 
 // Options 是所有可调参数的唯一入口。
@@ -52,3 +70,18 @@ func PlanCatchUp(p Plan, lastRun, now int) int { return schedule.Plan(p, lastRun
 
 // NewGate 建审批闸门。
 func NewGate(g Gate) (*Machine, error) { return gate.New(g) }
+
+// BuildReplay 构建死信重放计划。
+func BuildReplay(rule ReplayRule, groups []ReplayGroup, msgs []ReplayMessage) (*ReplayPlan, error) {
+	return replay.Build(rule, groups, msgs)
+}
+
+// SampleReplayWorkload 生成两千条级的对照数据。
+func SampleReplayWorkload(total, latePct int) ReplayWorkload {
+	return replay.SampleWorkload(total, latePct)
+}
+
+// SimulateReplay 仿真某条线性化顺序的成功率。
+func SimulateReplay(p *ReplayPlan, order []ReplayMessage) ReplaySimResult {
+	return replay.Simulate(p, order)
+}

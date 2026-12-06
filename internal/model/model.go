@@ -8,6 +8,7 @@ var (
 	ErrCycle     = errors.New("存在循环依赖")
 	ErrBudget    = errors.New("重试预算耗尽")
 	ErrRejected  = errors.New("审批被拒绝")
+	ErrConflict  = errors.New("内容冲突")
 )
 
 // Step 是 DAG 的一个节点。

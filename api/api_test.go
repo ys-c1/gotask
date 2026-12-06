@@ -57,3 +57,21 @@ func TestGateTimeout(t *testing.T) {
 		t.Fatal("应过期")
 	}
 }
+
+func TestMergePartial(t *testing.T) {
+	bs := []BranchResult{
+		{Name: "a", State: BranchSucceeded, Seq: 0},
+		{Name: "b", State: BranchSucceeded, Seq: 1},
+		{Name: "c", State: BranchFailed, Seq: 2},
+	}
+	o, err := MergeBranches(MergeExplicitPartial, bs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o.Status != MergePartial {
+		t.Fatalf("两成一败应显式判为 partial，实为 %s", o.Status)
+	}
+	if len(o.Failed) != 1 || o.Failed[0] != "c" || len(o.Retry) != 1 || o.Retry[0] != "c" {
+		t.Fatalf("应保留并重跑失败分支 c：失败 %v 重跑 %v", o.Failed, o.Retry)
+	}
+}

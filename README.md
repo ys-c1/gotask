@@ -6,6 +6,7 @@
 - `internal/schedule/` 错过轮次与补跑上限
 - `internal/retry/` 指数退避、可重试判定、预算
 - `internal/gate/` 待决/通过/拒绝/过期的状态流转
+- `internal/merge/` 并行分支结果汇总：按分支记结果、显式定义部分成功
 - `cmd/gotask/` 命令行演示
 
 ```

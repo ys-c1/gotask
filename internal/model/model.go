@@ -4,10 +4,11 @@ package model
 import "errors"
 
 var (
-	ErrBadOption = errors.New("参数非法")
-	ErrCycle     = errors.New("存在循环依赖")
-	ErrBudget    = errors.New("重试预算耗尽")
-	ErrRejected  = errors.New("审批被拒绝")
+	ErrBadOption  = errors.New("参数非法")
+	ErrCycle      = errors.New("存在循环依赖")
+	ErrBudget     = errors.New("重试预算耗尽")
+	ErrRejected   = errors.New("审批被拒绝")
+	ErrIncomplete = errors.New("分支结果不完整")
 )
 
 // Step 是 DAG 的一个节点。
@@ -23,6 +24,25 @@ type Run struct {
 	ID     string
 	Done   []string
 	Failed string
+}
+
+// BranchState 是并行分支的终态。
+type BranchState string
+
+const (
+	BranchSucceeded BranchState = "succeeded"
+	BranchFailed    BranchState = "failed"
+)
+
+// BranchResult 是一条按分支记录的结果。
+// Name 必填：汇总与重跑都要靠它定位是哪一支失败；只留一个总状态会丢失这个依据。
+// Seq 是完成顺序（从 0 起），仅供对照旧的“最后完成”规则。
+// Deps 是分支间依赖，用于重跑后确定哪些成功分支需要补算。
+type BranchResult struct {
+	Name  string
+	State BranchState
+	Seq   int
+	Deps  []string
 }
 
 // Plan 是调度策略。

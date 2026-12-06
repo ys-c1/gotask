@@ -9,7 +9,16 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: gotask demo")
+		fmt.Fprintln(os.Stderr, "usage: gotask demo|quota")
+		os.Exit(2)
+	}
+	switch os.Args[1] {
+	case "quota":
+		runQuotaDemo()
+		return
+	case "demo":
+	default:
+		fmt.Fprintln(os.Stderr, "usage: gotask demo|quota")
 		os.Exit(2)
 	}
 	g := api.NewGraph()

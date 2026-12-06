@@ -6,6 +6,7 @@
 - `internal/schedule/` 错过轮次与补跑上限
 - `internal/retry/` 指数退避、可重试判定、预算
 - `internal/gate/` 待决/通过/拒绝/过期的状态流转
+- `internal/checkpoint/` 恢复点三重过滤（健康 + 数据完整度 + 时效）、两版选点差值核对与按任务长度的动态检查点密度
 - `cmd/gotask/` 命令行演示
 
 ```

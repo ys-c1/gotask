@@ -17,6 +17,7 @@ type (
 	Gate    = model.Gate
 	Graph   = dag.Graph
 	Budget  = retry.Budget
+	Pools   = retry.Pools
 	Machine = gate.Machine
 )
 
@@ -45,6 +46,14 @@ func NewBudget(o Options) *Budget { return retry.NewBudget(o.Budget) }
 // ShouldRetry 判断是否再试。
 func ShouldRetry(err error, ok retry.Recoverable, b *Budget) bool {
 	return retry.ShouldRetry(err, ok, b)
+}
+
+// NewPools 建按任务类型分池的重试预算。
+func NewPools(shared int) *Pools { return retry.NewPools(shared) }
+
+// ShouldRetryPool 按类型分池判断是否再试。
+func ShouldRetryPool(err error, ok retry.Recoverable, p *Pools, typ string) bool {
+	return retry.ShouldRetryPool(err, ok, p, typ)
 }
 
 // PlanCatchUp 算补跑轮次。

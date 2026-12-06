@@ -54,5 +54,63 @@ func ShouldRetry(err error, ok Recoverable, b *Budget) bool {
 	return true
 }
 
+// Pools 按任务类型分池的重试预算：每类有独占池，另有一个共享溢出池。
+// 独占池只服务本类型，批量类型耗尽自己的池后只能竞争共享池，
+// 吃不掉重要类型的独占额度。
+type Pools struct {
+	own    map[string]*Budget
+	shared *Budget
+}
+
+// NewPools 建分池预算，shared 为所有类型可竞争的共享溢出额度，可为 0。
+func NewPools(shared int) *Pools {
+	return &Pools{own: map[string]*Budget{}, shared: NewBudget(shared)}
+}
+
+// Add 为类型 typ 建独占池，额度 n。
+func (p *Pools) Add(typ string, n int) error {
+	if typ == "" || n < 0 {
+		return model.ErrBadOption
+	}
+	if _, ok := p.own[typ]; ok {
+		return model.ErrBadOption
+	}
+	p.own[typ] = NewBudget(n)
+	return nil
+}
+
+// Take 为类型 typ 消耗一次重试预算：先扣独占池，再扣共享池；用尽返回 false。
+func (p *Pools) Take(typ string) bool {
+	if b, ok := p.own[typ]; ok && b.Take() {
+		return true
+	}
+	if p.shared != nil {
+		return p.shared.Take()
+	}
+	return false
+}
+
+// Left 返回类型 typ 的独占池剩余与共享池剩余。
+func (p *Pools) Left(typ string) (own, shared int) {
+	if b, ok := p.own[typ]; ok {
+		own = b.Left
+	}
+	if p.shared != nil {
+		shared = p.shared.Left
+	}
+	return own, shared
+}
+
+// ShouldRetryPool 结合可重试判定与分池预算决定是否再试（不消耗预算）。
+func ShouldRetryPool(err error, ok Recoverable, p *Pools, typ string) bool {
+	if err == nil || ok == nil || !ok(err) || p == nil {
+		return false
+	}
+	if b, has := p.own[typ]; has && b.Left > 0 {
+		return true
+	}
+	return p.shared != nil && p.shared.Left > 0
+}
+
 // ErrBudgeted 表示预算耗尽的错误。
 var ErrBudgeted = model.ErrBudget

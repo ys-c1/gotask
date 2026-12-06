@@ -3,6 +3,7 @@ package dag
 
 import (
 	"fmt"
+	"sort"
 
 	"gotask/internal/model"
 )
@@ -66,6 +67,42 @@ func (g *Graph) Topo() ([]string, error) {
 		return nil, model.ErrCycle
 	}
 	return out, nil
+}
+
+// Pairs 返回必须串行推进的步骤对 (上游, 下游)：下游在上游的重试窗口
+// 关闭（成功或预算耗尽）之前不得开始。集合是依赖关系的传递闭包；
+// 工程上只需在直接依赖边上设置放行屏障，传递对便自动成立。
+func (g *Graph) Pairs() [][2]string {
+	edges := map[string][]string{}
+	for name, s := range g.steps {
+		for _, d := range s.Deps {
+			edges[d] = append(edges[d], name)
+		}
+	}
+	var pairs [][2]string
+	for _, src := range g.order {
+		seen := map[string]bool{src: true}
+		queue := []string{src}
+		for len(queue) > 0 {
+			cur := queue[0]
+			queue = queue[1:]
+			for _, nx := range edges[cur] {
+				if seen[nx] {
+					continue
+				}
+				seen[nx] = true
+				pairs = append(pairs, [2]string{src, nx})
+				queue = append(queue, nx)
+			}
+		}
+	}
+	sort.Slice(pairs, func(i, j int) bool {
+		if pairs[i][0] != pairs[j][0] {
+			return pairs[i][0] < pairs[j][0]
+		}
+		return pairs[i][1] < pairs[j][1]
+	})
+	return pairs
 }
 
 // Run 按拓扑序执行，遇到失败即停；skip 中的步骤会被跳过（已完成的步骤）。

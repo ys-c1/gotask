@@ -6,6 +6,7 @@
 - `internal/schedule/` 错过轮次与补跑上限
 - `internal/retry/` 指数退避、可重试判定、预算
 - `internal/gate/` 待决/通过/拒绝/过期的状态流转
+- `internal/wait/` 外部回调等待：必有超时，等待标记落存储
 - `cmd/gotask/` 命令行演示
 
 ```

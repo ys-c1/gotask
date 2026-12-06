@@ -28,4 +28,12 @@ func main() {
 
 	m, _ := api.NewGate(api.Gate{Name: "release", Timeout: 30})
 	fmt.Println("gate:", m.Tick(10), "->", m.Tick(50))
+
+	w, _ := api.OpenWaits(api.NewFileWaitStore("build/waits.json"))
+	_, _ = w.Begin("order-1", "charge", "cb-charge-1", 30, 100)
+	fmt.Println("waiting for:", w.Pending()[0].CallbackID, "deadline:", w.Pending()[0].Deadline)
+	// 重启后新开 Manager，仍知道自己等的是谁。
+	w2, _ := api.OpenWaits(api.NewFileWaitStore("build/waits.json"))
+	woke, _ := w2.Callback("order-1", "charge", "cb-charge-1", 110)
+	fmt.Println("resumed after restart:", woke, "pending:", len(w2.Pending()))
 }

@@ -7,17 +7,21 @@ import (
 	"gotask/internal/model"
 	"gotask/internal/retry"
 	"gotask/internal/schedule"
+	"gotask/internal/wait"
 )
 
 // 类型别名。
 type (
-	Step    = model.Step
-	Run     = model.Run
-	Plan    = model.Plan
-	Gate    = model.Gate
-	Graph   = dag.Graph
-	Budget  = retry.Budget
-	Machine = gate.Machine
+	Step      = model.Step
+	Run       = model.Run
+	Plan      = model.Plan
+	Gate      = model.Gate
+	Graph     = dag.Graph
+	Budget    = retry.Budget
+	Machine   = gate.Machine
+	Wait      = wait.Record
+	Waits     = wait.Manager
+	WaitStore = wait.Store
 )
 
 // Options 是所有可调参数的唯一入口。
@@ -52,3 +56,13 @@ func PlanCatchUp(p Plan, lastRun, now int) int { return schedule.Plan(p, lastRun
 
 // NewGate 建审批闸门。
 func NewGate(g Gate) (*Machine, error) { return gate.New(g) }
+
+// OpenWaits 从存储恢复等待标记。
+// 等待标记必须落存储；重启后凭 CallbackID 继续匹配回调。
+func OpenWaits(s WaitStore) (*Waits, error) { return wait.Open(s) }
+
+// NewFileWaitStore 建文件存储，Put 返回时已落盘。
+func NewFileWaitStore(path string) *wait.FileStore { return wait.NewFileStore(path) }
+
+// NewMemWaitStore 建内存存储，仅供测试。
+func NewMemWaitStore() *wait.MemStore { return wait.NewMemStore() }

@@ -57,3 +57,32 @@ func TestGateTimeout(t *testing.T) {
 		t.Fatal("应过期")
 	}
 }
+
+func TestWaitRequiresTimeoutAndPersistsCallbackID(t *testing.T) {
+	store := NewMemWaitStore()
+	w, err := OpenWaits(store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Begin("t1", "charge", "cb-1", 0, 100); err == nil {
+		t.Fatal("无超时的等待应被拒绝")
+	}
+	if _, err := w.Begin("t1", "charge", "cb-1", 30, 100); err != nil {
+		t.Fatal(err)
+	}
+
+	// 重启：只从存储恢复，仍应记得在等 cb-1。
+	w2, err := OpenWaits(store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := w2.Pending(); len(got) != 1 || got[0].CallbackID != "cb-1" {
+		t.Fatalf("重启后未恢复到原回调：%+v", got)
+	}
+	if woke, _ := w2.Callback("t1", "charge", "cb-2", 110); woke {
+		t.Fatal("不匹配的回调必须忽略")
+	}
+	if woke, _ := w2.Callback("t1", "charge", "cb-1", 111); !woke {
+		t.Fatal("匹配的回调应唤醒")
+	}
+}

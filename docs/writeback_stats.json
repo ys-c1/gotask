@@ -1,0 +1,600 @@
+{
+  "tool": "gotask cmd/writebackstat",
+  "anchor": {
+    "logical_records_N": 500,
+    "rerun_records_R": 90,
+    "dup_rate_R_over_N": 0.18,
+    "statement": "重复记录占比一成八 = 90 条重跑重复 / 500 条业务记录基数；自增表落表 590 行中重复行占 15.25%。"
+  },
+  "dimensions": {
+    "tenants": [
+      "t-a",
+      "t-b"
+    ],
+    "jobs": [
+      "dag-settle",
+      "dag-billing",
+      "dag-rank",
+      "dag-report",
+      "dag-quota"
+    ],
+    "batches": [
+      "B-20261202",
+      "B-20261203",
+      "B-20261204",
+      "B-20261205",
+      "B-20261206"
+    ],
+    "steps": [
+      "agg",
+      "writeback"
+    ],
+    "entities": [
+      "g-online",
+      "g-batch",
+      "g-core",
+      "g-edge",
+      "g-offline"
+    ],
+    "grid": "2 租户 × 5 作业 × 5 业务批次 × 2 步骤 × 5 结果实体 = 500"
+  },
+  "headline_autoinc_vs_bizkey": {
+    "logical_records_N": 500,
+    "rerun_duplicates_R": 90,
+    "dup_rate_R_over_N": 0.18,
+    "auto_inc_table_rows": 590,
+    "auto_inc_duplicate_records": 90,
+    "auto_inc_dup_row_share": 0.15254237288135594,
+    "auto_inc_downstream_sum": 590,
+    "biz_key_table_rows": 500,
+    "biz_inserted": 500,
+    "biz_overwritten": 90,
+    "biz_duplicate_records": 0,
+    "biz_downstream_sum": 500,
+    "truth_downstream_sum": 500,
+    "auto_sum_inflation": 0.18,
+    "row_count_diff_auto_minus_biz": 90,
+    "auto_extra_rows_per_rerun": 1
+  },
+  "field_missing_ablation": [
+    {
+      "audit": {
+        "spec_name": "full-biz-key(5)",
+        "fields": [
+          "tenant",
+          "job",
+          "batch",
+          "step",
+          "entity"
+        ],
+        "snapshot_rows": 590,
+        "distinct_keys": 500,
+        "redundant_rows": 90,
+        "audit_dup_rate_vs_N": 0.18,
+        "audit_dup_rate_row_share": 0.15254237288135594
+      },
+      "enforced_upsert_replay": {
+        "spec_name": "full-biz-key(5)",
+        "fields": [
+          "tenant",
+          "job",
+          "batch",
+          "step",
+          "entity"
+        ],
+        "final_rows": 500,
+        "correct_overwrites": 90,
+        "wrong_overwrites": 0,
+        "surviving_truths": 500,
+        "lost_truths": 0,
+        "sum_metric": 500,
+        "sum_ratio_vs_truth": 1
+      }
+    },
+    {
+      "audit": {
+        "spec_name": "drop-tenant",
+        "fields": [
+          "job",
+          "batch",
+          "step",
+          "entity"
+        ],
+        "snapshot_rows": 590,
+        "distinct_keys": 250,
+        "redundant_rows": 340,
+        "audit_dup_rate_vs_N": 0.68,
+        "audit_dup_rate_row_share": 0.576271186440678
+      },
+      "enforced_upsert_replay": {
+        "spec_name": "drop-tenant",
+        "fields": [
+          "job",
+          "batch",
+          "step",
+          "entity"
+        ],
+        "final_rows": 250,
+        "correct_overwrites": 42,
+        "wrong_overwrites": 298,
+        "surviving_truths": 250,
+        "lost_truths": 250,
+        "sum_metric": 250,
+        "sum_ratio_vs_truth": 0.5
+      },
+      "dropped_field": "tenant",
+      "dropped_field_name": "tenant_id 租户/命名空间"
+    },
+    {
+      "audit": {
+        "spec_name": "drop-job",
+        "fields": [
+          "tenant",
+          "batch",
+          "step",
+          "entity"
+        ],
+        "snapshot_rows": 590,
+        "distinct_keys": 100,
+        "redundant_rows": 490,
+        "audit_dup_rate_vs_N": 0.98,
+        "audit_dup_rate_row_share": 0.8305084745762712
+      },
+      "enforced_upsert_replay": {
+        "spec_name": "drop-job",
+        "fields": [
+          "tenant",
+          "batch",
+          "step",
+          "entity"
+        ],
+        "final_rows": 100,
+        "correct_overwrites": 10,
+        "wrong_overwrites": 480,
+        "surviving_truths": 100,
+        "lost_truths": 400,
+        "sum_metric": 100,
+        "sum_ratio_vs_truth": 0.2
+      },
+      "dropped_field": "job",
+      "dropped_field_name": "job_id 工作流/DAG 作业标识"
+    },
+    {
+      "audit": {
+        "spec_name": "drop-batch",
+        "fields": [
+          "tenant",
+          "job",
+          "step",
+          "entity"
+        ],
+        "snapshot_rows": 590,
+        "distinct_keys": 100,
+        "redundant_rows": 490,
+        "audit_dup_rate_vs_N": 0.98,
+        "audit_dup_rate_row_share": 0.8305084745762712
+      },
+      "enforced_upsert_replay": {
+        "spec_name": "drop-batch",
+        "fields": [
+          "tenant",
+          "job",
+          "step",
+          "entity"
+        ],
+        "final_rows": 100,
+        "correct_overwrites": 5,
+        "wrong_overwrites": 485,
+        "surviving_truths": 100,
+        "lost_truths": 400,
+        "sum_metric": 100,
+        "sum_ratio_vs_truth": 0.2
+      },
+      "dropped_field": "batch",
+      "dropped_field_name": "batch_no 业务批次号（调度轮次/数据日期）"
+    },
+    {
+      "audit": {
+        "spec_name": "drop-step",
+        "fields": [
+          "tenant",
+          "job",
+          "batch",
+          "entity"
+        ],
+        "snapshot_rows": 590,
+        "distinct_keys": 250,
+        "redundant_rows": 340,
+        "audit_dup_rate_vs_N": 0.68,
+        "audit_dup_rate_row_share": 0.576271186440678
+      },
+      "enforced_upsert_replay": {
+        "spec_name": "drop-step",
+        "fields": [
+          "tenant",
+          "job",
+          "batch",
+          "entity"
+        ],
+        "final_rows": 250,
+        "correct_overwrites": 45,
+        "wrong_overwrites": 295,
+        "surviving_truths": 250,
+        "lost_truths": 250,
+        "sum_metric": 250,
+        "sum_ratio_vs_truth": 0.5
+      },
+      "dropped_field": "step",
+      "dropped_field_name": "step_name DAG 步骤名"
+    },
+    {
+      "audit": {
+        "spec_name": "drop-entity",
+        "fields": [
+          "tenant",
+          "job",
+          "batch",
+          "step"
+        ],
+        "snapshot_rows": 590,
+        "distinct_keys": 100,
+        "redundant_rows": 490,
+        "audit_dup_rate_vs_N": 0.98,
+        "audit_dup_rate_row_share": 0.8305084745762712
+      },
+      "enforced_upsert_replay": {
+        "spec_name": "drop-entity",
+        "fields": [
+          "tenant",
+          "job",
+          "batch",
+          "step"
+        ],
+        "final_rows": 100,
+        "correct_overwrites": 7,
+        "wrong_overwrites": 483,
+        "surviving_truths": 100,
+        "lost_truths": 400,
+        "sum_metric": 100,
+        "sum_ratio_vs_truth": 0.2
+      },
+      "dropped_field": "entity",
+      "dropped_field_name": "entity_key 结果粒度业务坐标"
+    }
+  ],
+  "rerun_migration_coverage": [
+    {
+      "spec_name": "auto-increment-id",
+      "fields": [
+        "id"
+      ],
+      "rerun_pairs": 90,
+      "rerun_recognized": 0,
+      "rerun_residual_dup_rate": 1,
+      "migration_cross_pairs": 500,
+      "migration_cross_recognized": 0,
+      "migration_cross_residual_dup_rate": 1,
+      "migration_retry_pairs": 500,
+      "migration_retry_recognized": 0,
+      "migration_retry_residual_dup_rate": 1,
+      "covers_rerun": false,
+      "covers_migration": false
+    },
+    {
+      "spec_name": "full-biz-key(5)",
+      "fields": [
+        "tenant",
+        "job",
+        "batch",
+        "step",
+        "entity"
+      ],
+      "rerun_pairs": 90,
+      "rerun_recognized": 90,
+      "rerun_residual_dup_rate": 0,
+      "migration_cross_pairs": 500,
+      "migration_cross_recognized": 500,
+      "migration_cross_residual_dup_rate": 0,
+      "migration_retry_pairs": 500,
+      "migration_retry_recognized": 500,
+      "migration_retry_residual_dup_rate": 0,
+      "covers_rerun": true,
+      "covers_migration": true
+    },
+    {
+      "spec_name": "biz+run_id（含执行实例）",
+      "fields": [
+        "tenant",
+        "job",
+        "batch",
+        "step",
+        "entity",
+        "run_id"
+      ],
+      "rerun_pairs": 90,
+      "rerun_recognized": 0,
+      "rerun_residual_dup_rate": 1,
+      "migration_cross_pairs": 500,
+      "migration_cross_recognized": 500,
+      "migration_cross_residual_dup_rate": 0,
+      "migration_retry_pairs": 500,
+      "migration_retry_recognized": 500,
+      "migration_retry_residual_dup_rate": 0,
+      "covers_rerun": false,
+      "covers_migration": true
+    },
+    {
+      "spec_name": "biz+source_env（含来源环境）",
+      "fields": [
+        "tenant",
+        "job",
+        "batch",
+        "step",
+        "entity",
+        "source_env"
+      ],
+      "rerun_pairs": 90,
+      "rerun_recognized": 90,
+      "rerun_residual_dup_rate": 0,
+      "migration_cross_pairs": 500,
+      "migration_cross_recognized": 0,
+      "migration_cross_residual_dup_rate": 1,
+      "migration_retry_pairs": 500,
+      "migration_retry_recognized": 500,
+      "migration_retry_residual_dup_rate": 0,
+      "covers_rerun": true,
+      "covers_migration": false
+    },
+    {
+      "spec_name": "biz+write_batch（含回写批次）",
+      "fields": [
+        "tenant",
+        "job",
+        "batch",
+        "step",
+        "entity",
+        "write_batch"
+      ],
+      "rerun_pairs": 90,
+      "rerun_recognized": 0,
+      "rerun_residual_dup_rate": 1,
+      "migration_cross_pairs": 500,
+      "migration_cross_recognized": 0,
+      "migration_cross_residual_dup_rate": 1,
+      "migration_retry_pairs": 500,
+      "migration_retry_recognized": 0,
+      "migration_retry_residual_dup_rate": 1,
+      "covers_rerun": false,
+      "covers_migration": false
+    },
+    {
+      "spec_name": "biz+written_at（含时间戳）",
+      "fields": [
+        "tenant",
+        "job",
+        "batch",
+        "step",
+        "entity",
+        "written_at"
+      ],
+      "rerun_pairs": 90,
+      "rerun_recognized": 0,
+      "rerun_residual_dup_rate": 1,
+      "migration_cross_pairs": 500,
+      "migration_cross_recognized": 0,
+      "migration_cross_residual_dup_rate": 1,
+      "migration_retry_pairs": 500,
+      "migration_retry_recognized": 0,
+      "migration_retry_residual_dup_rate": 1,
+      "covers_rerun": false,
+      "covers_migration": false
+    }
+  ],
+  "rerun_fraction_sweep": [
+    {
+      "rerun_fraction": 0.05,
+      "reruns": 25,
+      "auto_table_rows": 525,
+      "auto_duplicate_records": 25,
+      "auto_dup_rate_vs_N": 0.05,
+      "biz_table_rows": 500,
+      "row_count_diff_auto_minus_biz": 25,
+      "auto_sum": 525,
+      "biz_sum": 500,
+      "sum_inflation": 0.05
+    },
+    {
+      "rerun_fraction": 0.1,
+      "reruns": 50,
+      "auto_table_rows": 550,
+      "auto_duplicate_records": 50,
+      "auto_dup_rate_vs_N": 0.1,
+      "biz_table_rows": 500,
+      "row_count_diff_auto_minus_biz": 50,
+      "auto_sum": 550,
+      "biz_sum": 500,
+      "sum_inflation": 0.1
+    },
+    {
+      "rerun_fraction": 0.18,
+      "reruns": 90,
+      "auto_table_rows": 590,
+      "auto_duplicate_records": 90,
+      "auto_dup_rate_vs_N": 0.18,
+      "biz_table_rows": 500,
+      "row_count_diff_auto_minus_biz": 90,
+      "auto_sum": 590,
+      "biz_sum": 500,
+      "sum_inflation": 0.18
+    },
+    {
+      "rerun_fraction": 0.3,
+      "reruns": 150,
+      "auto_table_rows": 650,
+      "auto_duplicate_records": 150,
+      "auto_dup_rate_vs_N": 0.3,
+      "biz_table_rows": 500,
+      "row_count_diff_auto_minus_biz": 150,
+      "auto_sum": 650,
+      "biz_sum": 500,
+      "sum_inflation": 0.3
+    },
+    {
+      "rerun_fraction": 0.5,
+      "reruns": 250,
+      "auto_table_rows": 750,
+      "auto_duplicate_records": 250,
+      "auto_dup_rate_vs_N": 0.5,
+      "biz_table_rows": 500,
+      "row_count_diff_auto_minus_biz": 250,
+      "auto_sum": 750,
+      "biz_sum": 500,
+      "sum_inflation": 0.5
+    }
+  ],
+  "rerun_dimension_coverage": {
+    "tenants": {
+      "t-a": 48,
+      "t-b": 42
+    },
+    "jobs": {
+      "dag-billing": 16,
+      "dag-quota": 17,
+      "dag-rank": 18,
+      "dag-report": 19,
+      "dag-settle": 20
+    },
+    "batches": {
+      "B-20261202": 17,
+      "B-20261203": 18,
+      "B-20261204": 18,
+      "B-20261205": 18,
+      "B-20261206": 19
+    },
+    "steps": {
+      "agg": 45,
+      "writeback": 45
+    },
+    "entities": {
+      "g-batch": 18,
+      "g-core": 18,
+      "g-edge": 18,
+      "g-offline": 18,
+      "g-online": 18
+    }
+  },
+  "required_key_fields": [
+    {
+      "ID": "tenant",
+      "Name": "tenant_id 租户/命名空间",
+      "Required": true,
+      "Guards": [
+        "rerun",
+        "migration",
+        "isolation"
+      ],
+      "MissingEffect": "跨租户同坐标记录被压成同一键，Upsert 互相覆盖（审计重复率 18%→68%）。"
+    },
+    {
+      "ID": "job",
+      "Name": "job_id 工作流/DAG 作业标识",
+      "Required": true,
+      "Guards": [
+        "rerun",
+        "migration"
+      ],
+      "MissingEffect": "不同 DAG 复用相同步骤名/实体坐标时串键（审计重复率→98%，五个作业互相覆盖）。"
+    },
+    {
+      "ID": "batch",
+      "Name": "batch_no 业务批次号（调度轮次/数据日期）",
+      "Required": true,
+      "Guards": [
+        "rerun",
+        "migration",
+        "batch-overwrite"
+      ],
+      "MissingEffect": "不同调度轮次（含 schedule 补跑轮次）被合并；按批次覆盖失去作用域（审计重复率→98%）。"
+    },
+    {
+      "ID": "step",
+      "Name": "step_name DAG 步骤名",
+      "Required": true,
+      "Guards": [
+        "rerun",
+        "migration",
+        "grain"
+      ],
+      "MissingEffect": "同一 DAG 内多个步骤的结果行互相覆盖（审计重复率 18%→68%）。"
+    },
+    {
+      "ID": "entity",
+      "Name": "entity_key 结果粒度业务坐标",
+      "Required": true,
+      "Guards": [
+        "rerun",
+        "migration",
+        "grain"
+      ],
+      "MissingEffect": "同一步骤下不同业务对象（配额组/Topic/分片）被压成一行（审计重复率→98%）。"
+    }
+  ],
+  "technical_fields_not_in_key": [
+    {
+      "ID": "id",
+      "Name": "id 自增主键",
+      "Required": false,
+      "Guards": [
+        "surrogate"
+      ],
+      "MissingEffect": "自增键在每次 INSERT 时都不同，重跑必然再插一条（现状缺陷，重复率 18%）。"
+    },
+    {
+      "ID": "run_id",
+      "Name": "run_id 执行实例 ID",
+      "Required": false,
+      "Guards": [
+        "attempt"
+      ],
+      "MissingEffect": "重跑产生新执行实例 ID，含 run_id 的键在重跑通道全部失配（90/90 重复）。"
+    },
+    {
+      "ID": "write_batch",
+      "Name": "write_batch 回写批次号",
+      "Required": false,
+      "Guards": [
+        "write-attempt"
+      ],
+      "MissingEffect": "每次写回动作生成新批次号，进入键后重跑与迁移重试均失配。"
+    },
+    {
+      "ID": "source_env",
+      "Name": "source_env 来源环境",
+      "Required": false,
+      "Guards": [
+        "environment"
+      ],
+      "MissingEffect": "迁移跨环境（prod→prod-new）时该值变化，含环境的键只覆盖重跑、不覆盖迁移。"
+    },
+    {
+      "ID": "written_at",
+      "Name": "written_at 写入时间戳",
+      "Required": false,
+      "Guards": [
+        "clock"
+      ],
+      "MissingEffect": "时间戳每次写入都不同，是时间型幂等键必然失效的根源。"
+    }
+  ],
+  "recommended_ddl": [
+    "ALTER TABLE step_result ADD COLUMN tenant_id VARCHAR(64) NOT NULL DEFAULT '';",
+    "ALTER TABLE step_result ADD COLUMN job_id VARCHAR(128) NOT NULL DEFAULT '';",
+    "ALTER TABLE step_result ADD COLUMN batch_no VARCHAR(64) NOT NULL DEFAULT '';",
+    "ALTER TABLE step_result ADD COLUMN step_name VARCHAR(128) NOT NULL DEFAULT '';",
+    "ALTER TABLE step_result ADD COLUMN entity_key VARCHAR(128) NOT NULL DEFAULT '';",
+    "ALTER TABLE step_result ADD UNIQUE KEY uk_biz_writeback (tenant_id, job_id, batch_no, step_name, entity_key);",
+    "-- 写回：INSERT ... ON DUPLICATE KEY UPDATE metric=VALUES(metric), run_id=VALUES(run_id), write_batch=VALUES(write_batch), written_at=VALUES(written_at);",
+    "-- 重跑按批次覆盖：事务内按 (tenant_id,job_id,batch_no,step_name) 范围替换结果集（internal/writeback.Store.ReplaceScope）。"
+  ],
+  "conclusion": "写回键必须包含 tenant_id+job_id+batch_no+step_name+entity_key 五字段；自增主键版在标准回放中产生 90 条重复记录，重复率 18.00%（90/500），下游 SUM 虚高 18.00%；完整业务键 Upsert 后 500 行、重复 0、SUM 与真值一致，且比自增版恰好少 90 行（每条重跑差一条）。逐字段剔除使审计重复率从 18% 升至 68%/98% 并造成跨身份误覆盖；混入 run_id 只覆盖迁移不覆盖重跑，混入 source_env 只覆盖重跑不覆盖迁移，证明键必须同时覆盖两条通道且不得含易变技术字段。"
+}

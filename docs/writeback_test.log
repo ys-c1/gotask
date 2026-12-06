@@ -1,0 +1,28 @@
+=== RUN   TestBizKeyCanonicalAndValidation
+--- PASS: TestBizKeyCanonicalAndValidation (0.00s)
+=== RUN   TestRequiredFieldSetIsExactlyFive
+--- PASS: TestRequiredFieldSetIsExactlyFive (0.00s)
+=== RUN   TestCanonicalHeadlineEighteenPercent
+--- PASS: TestCanonicalHeadlineEighteenPercent (0.00s)
+=== RUN   TestSingleStepRerunInsertsExactlyOneExtraRow
+--- PASS: TestSingleStepRerunInsertsExactlyOneExtraRow (0.00s)
+=== RUN   TestAblationLeaveOneOutLadder
+--- PASS: TestAblationLeaveOneOutLadder (0.01s)
+=== RUN   TestFullKeyStableAcrossRerunAndMigration
+--- PASS: TestFullKeyStableAcrossRerunAndMigration (0.01s)
+=== RUN   TestCoverageRerunAndMigration
+--- PASS: TestCoverageRerunAndMigration (0.01s)
+=== RUN   TestSweepRateLinearAndRowDiff
+--- PASS: TestSweepRateLinearAndRowDiff (0.01s)
+=== RUN   TestReplaceScopeBatchOverwrite
+--- PASS: TestReplaceScopeBatchOverwrite (0.00s)
+=== RUN   TestMigrationDriftConvergesOnBizKey
+--- PASS: TestMigrationDriftConvergesOnBizKey (0.00s)
+=== RUN   TestConcurrentUpsertSameKey
+--- PASS: TestConcurrentUpsertSameKey (0.00s)
+=== RUN   TestRerunSetDeterministicAndSpread
+--- PASS: TestRerunSetDeterministicAndSpread (0.00s)
+=== RUN   TestConvergedBizTableAuditClean
+--- PASS: TestConvergedBizTableAuditClean (0.00s)
+PASS
+ok  	gotask/internal/writeback	1.056s

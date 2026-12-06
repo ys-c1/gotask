@@ -12,6 +12,10 @@ const (
 )
 
 // Machine 管一个闸门的流转。
+//
+// Deprecated: Machine 只在内存里改闸门自身状态，既不持有等待列表，也不保证
+// “置过期/释放任务/归还配额”的原子性，进程重启即丢失全部状态。需要持久化、
+// 崩溃恢复与悬挂兜底的场景请改用 Store + Service（见 store.go、service.go）。
 type Machine struct {
 	g      model.Gate
 	opened int

@@ -18,6 +18,27 @@ type (
 	Graph   = dag.Graph
 	Budget  = retry.Budget
 	Machine = gate.Machine
+
+	// 持久化闸门（WAL + 单事务迁移 + 兜底扫描）。
+	GateStore   = gate.Store
+	GateService = gate.Service
+	GateRecord  = gate.GateRecord
+	WaitingTask = gate.WaitingTask
+	Hold        = gate.Hold
+	GateStats   = gate.Stats
+)
+
+// 任务终态与闸门状态常量透传。
+const (
+	TaskWaiting  = gate.TaskWaiting
+	TaskReleased = gate.TaskReleased
+	TaskRejected = gate.TaskRejected
+	TaskExpired  = gate.TaskExpired
+
+	GatePending  = gate.Pending
+	GateApproved = gate.Approved
+	GateRejected = gate.Rejected
+	GateExpired  = gate.Expired
 )
 
 // Options 是所有可调参数的唯一入口。
@@ -50,5 +71,11 @@ func ShouldRetry(err error, ok retry.Recoverable, b *Budget) bool {
 // PlanCatchUp 算补跑轮次。
 func PlanCatchUp(p Plan, lastRun, now int) int { return schedule.Plan(p, lastRun, now) }
 
-// NewGate 建审批闸门。
+// NewGate 建审批闸门（内存态，仅演示用；生产请用 OpenGateStore + NewGateService）。
 func NewGate(g Gate) (*Machine, error) { return gate.New(g) }
+
+// OpenGateStore 打开（或新建）WAL 存储并重放重建；进程重启后调用同一接口即可恢复。
+func OpenGateStore(path string) (*GateStore, error) { return gate.Open(path) }
+
+// NewGateService 在持久化存储上建闸门协调器。
+func NewGateService(st *GateStore) *GateService { return gate.NewService(st) }

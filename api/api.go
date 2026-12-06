@@ -4,6 +4,7 @@ package api
 import (
 	"gotask/internal/dag"
 	"gotask/internal/gate"
+	"gotask/internal/lock"
 	"gotask/internal/model"
 	"gotask/internal/retry"
 	"gotask/internal/schedule"
@@ -11,13 +12,23 @@ import (
 
 // 类型别名。
 type (
-	Step    = model.Step
-	Run     = model.Run
-	Plan    = model.Plan
-	Gate    = model.Gate
-	Graph   = dag.Graph
-	Budget  = retry.Budget
-	Machine = gate.Machine
+	Step      = model.Step
+	Run       = model.Run
+	Plan      = model.Plan
+	Gate      = model.Gate
+	Graph     = dag.Graph
+	Budget    = retry.Budget
+	Machine   = gate.Machine
+	LockKey   = lock.Key
+	LockTable = lock.Table
+	LockExit  = lock.ExitKind
+)
+
+// 摘除原因别名。
+const (
+	LockDone          = lock.Done
+	LockQuit          = lock.Quit
+	LockHeartbeatLost = lock.HeartbeatLost
 )
 
 // Options 是所有可调参数的唯一入口。
@@ -52,3 +63,15 @@ func PlanCatchUp(p Plan, lastRun, now int) int { return schedule.Plan(p, lastRun
 
 // NewGate 建审批闸门。
 func NewGate(g Gate) (*Machine, error) { return gate.New(g) }
+
+// NewLockTable 建互斥表。
+func NewLockTable() *LockTable { return lock.New() }
+
+// NewBatchGenerator 建业务批次号生成器。
+func NewBatchGenerator(line string) (next func() string, err error) {
+	g, err := lock.NewGenerator(line)
+	if err != nil {
+		return nil, err
+	}
+	return g.Next, nil
+}

@@ -12,3 +12,11 @@
 make test
 go run ./cmd/gotask demo
 ```
+
+## 互斥与去重
+
+- `internal/lock/` 把"判重 + 执行"收进同一临界区，见 `Table.Run`。
+- 互斥键 `Key` = `{Task, Batch, Unit}`；少任一字段都会重新双跑，
+  `key_test.go` 逐字段给出了反例与证明。
+- `Batch` 是业务批次号，由 `Generator` 开批时分配；不要用时间戳。
+- 摘除区分 `Done` / `Quit`（主动摘除）与 `HeartbeatLost`（交给租约判定）。

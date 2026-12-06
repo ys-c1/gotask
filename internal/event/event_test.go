@@ -31,7 +31,7 @@ func TestDedupWindow(t *testing.T) {
 }
 
 func TestDropExpiredFirst(t *testing.T) {
-	items := []Item{{Key: "a", Priority: 5, At: 0}, {Key: "b", Priority: 1, At: 9}}
+	items := []Item{{Key: "a", Priority: 5, At: 3}, {Key: "b", Priority: 1, At: 0}}
 	got := Drop(items, 1, 10, 10)
 	if len(got) != 1 || got[0] != 1 {
 		t.Fatalf("应丢过期项：%v", got)

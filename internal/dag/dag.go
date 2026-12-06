@@ -30,6 +30,9 @@ func (g *Graph) Add(s model.Step) error {
 	return nil
 }
 
+// Step 返回步骤定义，供补偿与重试编排读取 Fn/Comp 标记。
+func (g *Graph) Step(name string) *model.Step { return g.steps[name] }
+
 // Topo 返回拓扑序，有环时报错。
 func (g *Graph) Topo() ([]string, error) {
 	indeg := map[string]int{}

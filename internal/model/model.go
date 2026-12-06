@@ -16,6 +16,9 @@ type Step struct {
 	Deps []string
 	Fn   func() error
 	Comp func() error
+	// NonReentrant 标记不可重入：重复执行会留下不可回退的副作用，
+	// 因此失败后必须先补偿它，再从它重试；可重入步骤无需补偿。
+	NonReentrant bool
 }
 
 // Run 是一次执行记录。

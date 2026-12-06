@@ -10,12 +10,26 @@ var (
 	ErrRejected  = errors.New("审批被拒绝")
 )
 
+// 步骤外部副作用的回查状态。
+const (
+	// EffectAbsent 回查确认副作用未发生，无需补偿。
+	EffectAbsent = "absent"
+	// EffectPresent 回查确认副作用已发生，必须补偿。
+	EffectPresent = "present"
+	// EffectUnknown 回查无法判定（超时/接口不确定），禁止猜测，转人工。
+	EffectUnknown = "unknown"
+)
+
 // Step 是 DAG 的一个节点。
 type Step struct {
 	Name string
 	Deps []string
 	Fn   func() error
 	Comp func() error
+	// Check 回查本步骤的外部副作用是否已发生。
+	// 失败步补偿前必须回查；不注册 Check 的步骤一旦失败，
+	// 其半完成状态无法判定，直接进入死信队列。
+	Check func() (string, error)
 }
 
 // Run 是一次执行记录。

@@ -27,6 +27,81 @@ func Match(rules []Rule, topic string) []Rule {
 	return hit
 }
 
+// MatchTop 只返回命中规则中优先级最高的一条；同优先级取先注册者。
+// 多条命中时必须只执行这一条，否则副作用（如扣库存）会重复。
+func MatchTop(rules []Rule, topic string) (Rule, bool) {
+	hit := Match(rules, topic)
+	if len(hit) == 0 {
+		return Rule{}, false
+	}
+	return hit[0], true
+}
+
+// Dispatch 对 topic 只执行优先级最高的一条命中规则，返回是否命中。
+// 等价于对 Match 结果取第一条执行，保证同优先级时按注册顺序、不随机。
+func Dispatch(rules []Rule, topic string, run func(handler string)) bool {
+	top, ok := MatchTop(rules, topic)
+	if !ok {
+		return false
+	}
+	run(top.Handler)
+	return true
+}
+
+// MutexGroups 返回需要互斥执行的规则集合：组内规则两两连通、
+// 可能命中同一 topic，因此同组必须只执行优先级最高的一条。
+// 只返回成员数大于 1 的组，组内按注册顺序排列。
+func MutexGroups(rules []Rule) [][]Rule {
+	parent := make([]int, len(rules))
+	for i := range parent {
+		parent[i] = i
+	}
+	var find func(int) int
+	find = func(x int) int {
+		for parent[x] != x {
+			parent[x] = parent[parent[x]]
+			x = parent[x]
+		}
+		return x
+	}
+	for i := range rules {
+		for j := i + 1; j < len(rules); j++ {
+			if overlap(rules[i].Topic, rules[j].Topic) {
+				parent[find(i)] = find(j)
+			}
+		}
+	}
+	groups := map[int][]Rule{}
+	for i, r := range rules {
+		root := find(i)
+		groups[root] = append(groups[root], r)
+	}
+	var out [][]Rule
+	for _, g := range groups {
+		if len(g) > 1 {
+			out = append(out, g)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i][0].Topic < out[j][0].Topic })
+	return out
+}
+
+// overlap 判断两个 pattern 是否可能命中同一 topic。
+func overlap(a, b string) bool {
+	pa, sa := strings.TrimSuffix(a, "*"), strings.HasSuffix(a, "*")
+	pb, sb := strings.TrimSuffix(b, "*"), strings.HasSuffix(b, "*")
+	switch {
+	case sa && sb:
+		return strings.HasPrefix(pa, pb) || strings.HasPrefix(pb, pa)
+	case sa:
+		return strings.HasPrefix(pb, pa)
+	case sb:
+		return strings.HasPrefix(pa, pb)
+	default:
+		return a == b
+	}
+}
+
 func matchOne(pattern, topic string) bool {
 	if strings.HasSuffix(pattern, "*") {
 		return strings.HasPrefix(topic, strings.TrimSuffix(pattern, "*"))

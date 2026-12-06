@@ -1,23 +1,24 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"testing"
 )
 
 func TestTopoAndCycle(t *testing.T) {
 	g := NewGraph()
-	_ = g.Add(Step{Name: "a", Fn: func() error { return nil }})
-	_ = g.Add(Step{Name: "b", Deps: []string{"a"}, Fn: func() error { return nil }})
+	_ = g.Add(Step{Name: "a", Fn: func(context.Context) error { return nil }})
+	_ = g.Add(Step{Name: "b", Deps: []string{"a"}, Fn: func(context.Context) error { return nil }})
 	order, err := g.Topo()
 	if err != nil || len(order) != 2 || order[0] != "a" {
 		t.Fatalf("拓扑序不对：%v %v", order, err)
 	}
-	_ = g.Add(Step{Name: "c", Deps: []string{"b"}, Fn: func() error { return nil }})
+	_ = g.Add(Step{Name: "c", Deps: []string{"b"}, Fn: func(context.Context) error { return nil }})
 	// 造环：a 依赖 c
 	g2 := NewGraph()
-	_ = g2.Add(Step{Name: "x", Deps: []string{"y"}, Fn: func() error { return nil }})
-	_ = g2.Add(Step{Name: "y", Deps: []string{"x"}, Fn: func() error { return nil }})
+	_ = g2.Add(Step{Name: "x", Deps: []string{"y"}, Fn: func(context.Context) error { return nil }})
+	_ = g2.Add(Step{Name: "y", Deps: []string{"x"}, Fn: func(context.Context) error { return nil }})
 	if _, err := g2.Topo(); err == nil {
 		t.Fatal("应检测到环")
 	}

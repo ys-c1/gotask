@@ -69,6 +69,8 @@ func (g *Graph) Topo() ([]string, error) {
 }
 
 // Run 按拓扑序执行，遇到失败即停；skip 中的步骤会被跳过（已完成的步骤）。
+// Done 返回本次运行结束时的完整完成集合，包含 skip 掉的步骤——跨执行者
+// 续跑时该集合要外置，若只回填本次新执行的步骤，下次迁移会丢失更早的进度。
 func (g *Graph) Run(skip map[string]bool) (*model.Run, error) {
 	order, err := g.Topo()
 	if err != nil {
@@ -77,6 +79,7 @@ func (g *Graph) Run(skip map[string]bool) (*model.Run, error) {
 	run := &model.Run{ID: "run"}
 	for _, name := range order {
 		if skip != nil && skip[name] {
+			run.Done = append(run.Done, name)
 			continue
 		}
 		if err := g.steps[name].Fn(); err != nil {

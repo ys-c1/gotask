@@ -6,6 +6,7 @@
 - `internal/schedule/` 错过轮次与补跑上限
 - `internal/retry/` 指数退避、可重试判定、预算
 - `internal/gate/` 待决/通过/拒绝/过期的状态流转
+- `internal/state/` 跨执行者迁移的进度外置、索引与完整性校验（见 docs/externalized-state.md）
 - `cmd/gotask/` 命令行演示
 
 ```

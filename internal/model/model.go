@@ -4,10 +4,12 @@ package model
 import "errors"
 
 var (
-	ErrBadOption = errors.New("参数非法")
-	ErrCycle     = errors.New("存在循环依赖")
-	ErrBudget    = errors.New("重试预算耗尽")
-	ErrRejected  = errors.New("审批被拒绝")
+	ErrBadOption     = errors.New("参数非法")
+	ErrCycle         = errors.New("存在循环依赖")
+	ErrBudget        = errors.New("重试预算耗尽")
+	ErrRejected      = errors.New("审批被拒绝")
+	ErrLayerTimeout  = errors.New("层执行超时")
+	ErrSegmentFailed = errors.New("分段提交失败")
 )
 
 // Step 是 DAG 的一个节点。

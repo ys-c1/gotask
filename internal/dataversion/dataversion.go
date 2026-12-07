@@ -1,13 +1,20 @@
 // Package dataversion 管任务与数据的版本兼容。
 package dataversion
 
-import "gotask/internal/model"
+import (
+	"fmt"
+
+	"gotask/internal/model"
+)
 
 // Version 是两级版本号。
 type Version struct {
 	Major int
 	Minor int
 }
+
+// String 返回 "主.次" 形式的版本号。
+func (v Version) String() string { return fmt.Sprintf("%d.%d", v.Major, v.Minor) }
 
 // Compare 返回 -1/0/1。
 func Compare(a, b Version) int {

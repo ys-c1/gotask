@@ -2,11 +2,13 @@
 package api
 
 import (
+	"gotask/internal/approval"
 	"gotask/internal/dag"
 	"gotask/internal/gate"
 	"gotask/internal/model"
 	"gotask/internal/retry"
 	"gotask/internal/schedule"
+	"gotask/internal/sod"
 )
 
 // 类型别名。
@@ -18,6 +20,40 @@ type (
 	Graph   = dag.Graph
 	Budget  = retry.Budget
 	Machine = gate.Machine
+
+	// 职责分离与审批。
+	SoDConfig = sod.Config
+	SoDPair   = sod.Pair
+	SoDRole   = sod.Role
+	SoDActor  = sod.Actor
+	SoDDuty   = sod.Duty
+	SoDResult = sod.Decision
+
+	ApprovalRequest  = approval.Request
+	ApprovalRecord   = approval.Record
+	ApprovalDecision = approval.DecisionRecord
+	ApprovalAudit    = approval.AuditEntry
+	ApprovalStore    = approval.Store
+	ApprovalService  = approval.Service
+)
+
+// 审批状态与审计动作常量透传。
+const (
+	ApprovalPending   = approval.StatusPending
+	ApprovalApproved  = approval.StatusApproved
+	ApprovalRejected  = approval.StatusRejected
+	ApprovalWithdrawn = approval.StatusWithdrawn
+	ApprovalExecuted  = approval.StatusExecuted
+
+	AuditSubmit   = approval.ActionSubmit
+	AuditApprove  = approval.ActionApprove
+	AuditReject   = approval.ActionReject
+	AuditWithdraw = approval.ActionWithdraw
+	AuditOverturn = approval.ActionOverturn
+	AuditDeny     = approval.ActionDeny
+	AuditConfig   = approval.ActionConfig
+	AuditExempted = approval.ActionExempted
+	AuditExecute  = approval.ActionExecute
 )
 
 // Options 是所有可调参数的唯一入口。
@@ -52,3 +88,23 @@ func PlanCatchUp(p Plan, lastRun, now int) int { return schedule.Plan(p, lastRun
 
 // NewGate 建审批闸门。
 func NewGate(g Gate) (*Machine, error) { return gate.New(g) }
+
+// ---- 审批与职责分离 ----
+
+// DefaultSoDConfig 返回严格版角色分离规则（管理员兼任关闭）。
+func DefaultSoDConfig() SoDConfig { return sod.DefaultConfig() }
+
+// SmallTeamSoDConfig 返回小团队规则：允许管理员在额度内兼任，必须留依据。
+func SmallTeamSoDConfig() SoDConfig { return sod.SmallTeamConfig() }
+
+// ParseSoDConfig 从配置中心下发的 JSON 解析并校验规则。
+func ParseSoDConfig(data []byte) (SoDConfig, error) { return sod.ParseConfig(data) }
+
+// EvalSoD 单独执行一次职责分离校验，供调用方在提交前自检。
+func EvalSoD(c SoDConfig, d SoDDuty) SoDResult { return sod.Evaluate(c, d) }
+
+// OpenApprovalStore 打开（或新建）审批存储并重放 WAL。
+func OpenApprovalStore(path string) (*ApprovalStore, error) { return approval.Open(path) }
+
+// NewApprovalService 在审批存储上建服务。
+func NewApprovalService(st *ApprovalStore) *ApprovalService { return approval.NewService(st) }

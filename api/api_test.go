@@ -57,3 +57,46 @@ func TestGateTimeout(t *testing.T) {
 		t.Fatal("应过期")
 	}
 }
+
+func TestZombieAuditFacade(t *testing.T) {
+	rep := RunZombieAudit()
+	if rep.Total != 100 || rep.Zombies != 13 {
+		t.Fatalf("语料应为 100 条/13 僵尸，实为 %d/%d", rep.Total, rep.Zombies)
+	}
+	got := map[string]ZombieConfusion{}
+	for _, c := range rep.Runs {
+		got[c.Key] = c
+	}
+	// 落地方案：双信号 + 连续确认，误杀与漏判都应为 0。
+	dc := got["dual-confirmed"]
+	if dc.FP != 0 || dc.FN != 0 || dc.TP != 13 {
+		t.Fatalf("双信号确认版应为 FP=0 FN=0 TP=13，实为 %+v", dc)
+	}
+	// 单心跳公平对照：9 个心跳照发的假死任务漏判。
+	sc := got["single-confirmed"]
+	if sc.FP != 0 || sc.FN != 9 {
+		t.Fatalf("单心跳确认版应为 FP=0 FN=9，实为 %+v", sc)
+	}
+	// 门面可建内存队列扫描器并完成一次自动重派。
+	r, err := NewZombieRegistry(NewZombieMemStore(), DefaultZombiePolicy(), ZombieModeDualSignal, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Enqueue("api-job", 0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Dispatch("api-job", "w", 0); err != nil {
+		t.Fatal(err)
+	}
+	for now := 10; now <= 100; now += 10 {
+		_ = r.Heartbeat("api-job", now)
+	}
+	_ = r.ReportProgress("api-job", 20, 1)
+	if _, _, err := r.Scan(120); err != nil { // 首轮 suspect
+		t.Fatal(err)
+	}
+	_, st, err := r.Scan(130) // 二轮确认 -> 自动重派
+	if err != nil || st.Reassigned != 1 {
+		t.Fatalf("门面扫描应自动重派: st=%+v err=%v", st, err)
+	}
+}

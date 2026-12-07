@@ -28,4 +28,19 @@ func main() {
 
 	m, _ := api.NewGate(api.Gate{Name: "release", Timeout: 30})
 	fmt.Println("gate:", m.Tick(10), "->", m.Tick(50))
+
+	// 双向兼容与回滚窗口演示。
+	w, _ := api.NewRollbackWindow(api.Version{Major: 2, Minor: 6}, 2)
+	reg, _ := api.NewRegistry(w, []api.Field{
+		{Name: "id", Bytes: 8, Introduced: api.Version{Major: 2, Minor: 0}},
+		{Name: "payload", Bytes: 64, Introduced: api.Version{Major: 2, Minor: 0},
+			DeprecatedAt: api.Version{Major: 2, Minor: 4},
+			TightenAt:    api.Version{Major: 2, Minor: 5},
+			RemoveAt:     api.Version{Major: 2, Minor: 8}},
+		{Name: "trace", Bytes: 16, Introduced: api.Version{Major: 2, Minor: 2}},
+	})
+	fmt.Println("bidirectional 2.4 reads 2.6:",
+		api.Bidirectional(api.Version{Major: 2, Minor: 4}, w, api.Version{Major: 2, Minor: 6}))
+	size, _ := reg.SizeAt(api.Version{Major: 2, Minor: 6})
+	fmt.Println("record size @2.6:", size.Total, "bytes")
 }

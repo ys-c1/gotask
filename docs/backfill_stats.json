@@ -1,0 +1,141 @@
+{
+  "scenario": {
+    "name": "两次回填分片边界重叠：行号版 vs 业务键版（确定性台账）",
+    "tenants": 2,
+    "dates_t1": 4,
+    "ids_per_date": 50,
+    "base_rows": 400,
+    "grown_rows": 500,
+    "chunk_rows": 100,
+    "biz_buckets": 8,
+    "anchor_ratio": "overlap 100 / first batch 400 = 25%"
+  },
+  "headline": {
+    "first_batch_rows": 400,
+    "second_batch_window_rows": 200,
+    "chunk_rows": 100,
+    "overlap_rows": 100,
+    "duplicate_compute_rows": 100,
+    "duplicate_ratio_first": 0.25,
+    "total_dispatched_occurrences": 600,
+    "redundancy_ratio_dispatch": 0.16666666666666666,
+    "unique_business_rows": 500,
+    "truth_summary": 500,
+    "naive_summary": 600,
+    "naive_occurrences": 600,
+    "naive_inflation_vs_truth": 0.2,
+    "row_with_biz_idempotency_summary": 500,
+    "row_idem_inserted": 500,
+    "row_idem_overwritten": 100,
+    "minimal_doubling_naive": 2,
+    "minimal_doubling_truth": 1,
+    "biz_batch1_tasks": 8,
+    "biz_batch2_tasks": 8,
+    "biz_total_tasks": 16,
+    "biz_executed": 16,
+    "biz_redelivery_skipped": 16,
+    "biz_summary": 500,
+    "biz_distinct_keys": 500,
+    "biz_inserted": 500,
+    "biz_overwritten": 100,
+    "biz_reconcile_ok": true
+  },
+  "ablation": [
+    {
+      "spec": "完整业务键(tenant_id,biz_date,biz_id)",
+      "fields": [
+        "tenant_id",
+        "biz_date",
+        "biz_id"
+      ],
+      "distinct_keys": 400,
+      "redundant_rows": 0,
+      "redundant_ratio": 0,
+      "collision_key_groups": 0,
+      "rows_after_upsert": 400,
+      "sum_after_upsert": 400,
+      "cross_identity_overwrite": 0,
+      "lost_identities": 0
+    },
+    {
+      "spec": "缺 tenant_id(biz_date,biz_id)",
+      "fields": [
+        "biz_date",
+        "biz_id"
+      ],
+      "distinct_keys": 200,
+      "redundant_rows": 200,
+      "redundant_ratio": 0.5,
+      "collision_key_groups": 200,
+      "rows_after_upsert": 200,
+      "sum_after_upsert": 200,
+      "cross_identity_overwrite": 200,
+      "lost_identities": 200
+    },
+    {
+      "spec": "缺 biz_date(tenant_id,biz_id)",
+      "fields": [
+        "tenant_id",
+        "biz_id"
+      ],
+      "distinct_keys": 100,
+      "redundant_rows": 300,
+      "redundant_ratio": 0.75,
+      "collision_key_groups": 100,
+      "rows_after_upsert": 100,
+      "sum_after_upsert": 100,
+      "cross_identity_overwrite": 300,
+      "lost_identities": 300
+    },
+    {
+      "spec": "缺 biz_id(tenant_id,biz_date)",
+      "fields": [
+        "tenant_id",
+        "biz_date"
+      ],
+      "distinct_keys": 8,
+      "redundant_rows": 392,
+      "redundant_ratio": 0.98,
+      "collision_key_groups": 8,
+      "rows_after_upsert": 8,
+      "sum_after_upsert": 8,
+      "cross_identity_overwrite": 392,
+      "lost_identities": 392
+    }
+  ],
+  "drift": {
+    "window_lo": 30,
+    "window_hi": 59,
+    "s1_window_records": 30,
+    "s2_window_records": 30,
+    "window_intersection": 10,
+    "s1_window_displaced": 20,
+    "s2_window_inserted": 20,
+    "row_window_meaning_stable": false,
+    "biz_order_independent": true,
+    "biz_stable_across_growth": true,
+    "biz_recompute_from_scratch": true
+  },
+  "pause_demo": {
+    "tasks": 6,
+    "calls_while_paused": 1,
+    "total_calls": 6,
+    "executed": 6,
+    "skipped_done": 0,
+    "completed": true
+  },
+  "ledger_demo": {
+    "same_key_different_batch_allowed": true,
+    "same_batch_duplicate_rejected": true,
+    "cross_batch_ledger_rows": 2,
+    "biz_redelivery_skipped": 16
+  },
+  "conclusions": [
+    "分片键必须是 (tenant_id, biz_date, biz_id) 的规范确定性投影：唯一且可复算。",
+    "行号是位置量，增量追加/插入/重排后边界必然漂移；标准轨迹中重叠 100 条 = 首轮 400 条的 25%。",
+    "完整业务键下两版对照：朴素汇总 600 vs 真值 500（虚高 20%）；业务键链路收敛为 500、0 重复。",
+    "少一个字段即撞键：缺 tenant_id 冗余 200 条、缺 biz_date 冗余 300 条、缺 biz_id 冗余 392 条。",
+    "队列分片以 (batch_id, shard_key) 为唯一约束并按批次号回查，重投每片跳过一次。",
+    "回填经 Control 闸门在片间暂停，暂停期间 Handle 零调用，热更不压库。"
+  ]
+}

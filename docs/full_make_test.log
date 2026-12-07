@@ -1,0 +1,14 @@
+go vet ./...
+go test ./...
+ok  	gotask/api	(cached)
+?   	gotask/cmd/backfillstat	[no test files]
+?   	gotask/cmd/gotask	[no test files]
+ok  	gotask/internal/backfill	0.296s
+?   	gotask/internal/dag	[no test files]
+ok  	gotask/internal/dataversion	(cached)
+ok  	gotask/internal/event	(cached)
+?   	gotask/internal/gate	[no test files]
+?   	gotask/internal/model	[no test files]
+ok  	gotask/internal/quota	(cached)
+?   	gotask/internal/retry	[no test files]
+?   	gotask/internal/schedule	[no test files]

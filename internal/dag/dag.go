@@ -9,12 +9,20 @@ import (
 
 // Graph 是一组带依赖的步骤。
 type Graph struct {
-	steps map[string]*model.Step
-	order []string
+	steps  map[string]*model.Step
+	order  []string
+	strict bool
 }
 
 // New 建图。
 func New() *Graph { return &Graph{steps: map[string]*model.Step{}} }
+
+// Strict 打开严格模式：加入的步骤必须显式声明可重入性，否则 Add 报错。
+// 可证明步骤必须声明自己是否可重入，队列不接受未声明步骤的重放。
+func (g *Graph) Strict() *Graph {
+	g.strict = true
+	return g
+}
 
 // Add 加一个步骤。
 func (g *Graph) Add(s model.Step) error {
@@ -24,10 +32,22 @@ func (g *Graph) Add(s model.Step) error {
 	if _, ok := g.steps[s.Name]; ok {
 		return fmt.Errorf("%w: 步骤重复 %s", model.ErrBadOption, s.Name)
 	}
+	if g.strict && s.Reentrant == model.ReentrantUnknown {
+		return fmt.Errorf("%w: 步骤 %s 未声明可重入性", model.ErrUndeclared, s.Name)
+	}
 	cp := s
 	g.steps[s.Name] = &cp
 	g.order = append(g.order, s.Name)
 	return nil
+}
+
+// Steps 返回已登记步骤的快照。
+func (g *Graph) Steps() []model.Step {
+	out := make([]model.Step, 0, len(g.order))
+	for _, name := range g.order {
+		out = append(out, *g.steps[name])
+	}
+	return out
 }
 
 // Topo 返回拓扑序，有环时报错。

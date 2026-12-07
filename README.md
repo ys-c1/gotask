@@ -6,9 +6,11 @@
 - `internal/schedule/` 错过轮次与补跑上限
 - `internal/retry/` 指数退避、可重试判定、预算
 - `internal/gate/` 待决/通过/拒绝/过期的状态流转
-- `cmd/gotask/` 命令行演示
+- `internal/order/` 基于事件时间戳的乱序重排等待窗口，超窗即拒、上游补发
+- `cmd/reorder_sim/` 乱序仿真：无窗口错乱率校准与窗口两端取值统计，见 `docs/reorder-window.md`
 
 ```
 make test
 go run ./cmd/gotask demo
+go run ./cmd/reorder_sim
 ```

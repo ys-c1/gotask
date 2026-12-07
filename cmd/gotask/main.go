@@ -28,4 +28,18 @@ func main() {
 
 	m, _ := api.NewGate(api.Gate{Name: "release", Timeout: 30})
 	fmt.Println("gate:", m.Tick(10), "->", m.Tick(50))
+
+	// 分档审批：同一超时点，按金额与影响面落不同默认动作。
+	reg := api.NewRegistry("pay")
+	for _, c := range []api.Change{
+		{Amount: 5_000, BlastRadius: 3},
+		{Amount: 300_000, BlastRadius: 20},
+		{Amount: 20_000_000, BlastRadius: 20_000},
+		{Amount: 5_000, BlastRadius: 3, Subflow: "pay"},
+	} {
+		g, _ := api.NewGate(api.Gate{Name: "chg", Timeout: 30, Change: c})
+		_, _ = g.TickDecide(10, reg)
+		state, err := g.TickDecide(40, reg)
+		fmt.Printf("decide: %+v -> state=%s action=%s err=%v\n", c, state, g.LastAction(), err)
+	}
 }

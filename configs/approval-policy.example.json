@@ -1,0 +1,21 @@
+{
+  "main": {
+    "name": "main-default",
+    "tiers": [
+      {"name": "L1", "amountMax": 100000, "blastMax": 100, "timeoutAct": "auto_approve"},
+      {"name": "L2", "amountMax": 1000000, "blastMax": 1000, "timeoutAct": "escalate"},
+      {"name": "L3", "amountMax": 10000000, "blastMax": 10000, "timeoutAct": "auto_reject"},
+      {"name": "L4", "amountMax": -1, "blastMax": -1, "timeoutAct": "auto_reject"}
+    ]
+  },
+  "subflows": {
+    "pay": {
+      "name": "subflow-pay",
+      "tiers": [
+        {"name": "S1", "amountMax": 50000, "blastMax": 50, "timeoutAct": "escalate"},
+        {"name": "S2", "amountMax": 500000, "blastMax": 500, "timeoutAct": "auto_reject"},
+        {"name": "S3", "amountMax": -1, "blastMax": -1, "timeoutAct": "auto_reject"}
+      ]
+    }
+  }
+}

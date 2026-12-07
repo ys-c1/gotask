@@ -4,10 +4,13 @@ package model
 import "errors"
 
 var (
-	ErrBadOption = errors.New("参数非法")
-	ErrCycle     = errors.New("存在循环依赖")
-	ErrBudget    = errors.New("重试预算耗尽")
-	ErrRejected  = errors.New("审批被拒绝")
+	ErrBadOption  = errors.New("参数非法")
+	ErrCycle      = errors.New("存在循环依赖")
+	ErrBudget     = errors.New("重试预算耗尽")
+	ErrRejected   = errors.New("审批被拒绝")
+	ErrNoPolicy   = errors.New("没有匹配的审批策略")
+	ErrBadPolicy  = errors.New("审批策略配置非法")
+	ErrNotPending = errors.New("闸门已不在待决状态")
 )
 
 // Step 是 DAG 的一个节点。
@@ -37,4 +40,19 @@ type Gate struct {
 	Name    string
 	Timeout int // 秒
 	State   string
+	// Change 是闸门对应的变更风险事实；金额与影响面参与超时默认动作分档。
+	Change Change
+	// LastAction 记录过期后策略实际落下的默认动作，空表示尚未落动作。
+	LastAction string
+}
+
+// Change 是一笔变更的风险事实。
+type Change struct {
+	// Amount 变更金额，单位元；负值或零视为无金额风险。
+	Amount int64
+	// BlastRadius 影响面，受影响系统/账户/数据对象数量。
+	BlastRadius int
+	// Subflow 非空时表示这是挂在主流程下的子流程，值为所属主流程名；
+	// 子流程必须命中独立策略，禁止直接套用主流程分档。
+	Subflow string
 }

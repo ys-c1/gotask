@@ -9,9 +9,29 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: gotask demo")
+		usage()
 		os.Exit(2)
 	}
+	switch os.Args[1] {
+	case "demo":
+		runDemo()
+	case "isolation":
+		os.Exit(runIsolation(os.Args[2:]))
+	case "-h", "--help", "help":
+		usage()
+	default:
+		fmt.Fprintf(os.Stderr, "未知子命令：%s\n", os.Args[1])
+		usage()
+		os.Exit(2)
+	}
+}
+
+func usage() {
+	fmt.Fprintln(os.Stderr, "usage: gotask demo | isolation [-seed N] [-out DIR] [-quick]")
+}
+
+// runDemo 保留原有 DAG/调度/闸门演示。
+func runDemo() {
 	g := api.NewGraph()
 	_ = g.Add(api.Step{Name: "fetch", Fn: func() error { fmt.Println("  fetch"); return nil }})
 	_ = g.Add(api.Step{Name: "clean", Deps: []string{"fetch"}, Fn: func() error { fmt.Println("  clean"); return nil },

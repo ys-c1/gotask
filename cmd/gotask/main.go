@@ -9,9 +9,18 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: gotask demo")
+		fmt.Fprintln(os.Stderr, "usage: gotask [demo|shrink]")
 		os.Exit(2)
 	}
+	switch os.Args[1] {
+	case "shrink":
+		runShrink()
+	default:
+		runDemo()
+	}
+}
+
+func runDemo() {
 	g := api.NewGraph()
 	_ = g.Add(api.Step{Name: "fetch", Fn: func() error { fmt.Println("  fetch"); return nil }})
 	_ = g.Add(api.Step{Name: "clean", Deps: []string{"fetch"}, Fn: func() error { fmt.Println("  clean"); return nil },

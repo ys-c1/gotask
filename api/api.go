@@ -2,6 +2,10 @@
 package api
 
 import (
+	"time"
+
+	"gotask/internal/backfill"
+	"gotask/internal/bizday"
 	"gotask/internal/dag"
 	"gotask/internal/gate"
 	"gotask/internal/model"
@@ -18,6 +22,17 @@ type (
 	Graph   = dag.Graph
 	Budget  = retry.Budget
 	Machine = gate.Machine
+
+	// 业务日切口径与配置中心。
+	BizDayConfig = bizday.Config
+	BizDayRule   = bizday.Rule
+	BizDayCenter = bizday.Center
+
+	// 带业务日标签的补跑任务与按日批次队列。
+	BackfillRound = backfill.Round
+	BackfillTask  = backfill.Task
+	DayBatch      = backfill.Batch
+	DayQueue      = backfill.DayQueue
 )
 
 // Options 是所有可调参数的唯一入口。
@@ -52,3 +67,15 @@ func PlanCatchUp(p Plan, lastRun, now int) int { return schedule.Plan(p, lastRun
 
 // NewGate 建审批闸门。
 func NewGate(g Gate) (*Machine, error) { return gate.New(g) }
+
+// NewBizDayCenter 用配置快照建业务日配置中心。
+func NewBizDayCenter(cfg *BizDayConfig) (*BizDayCenter, error) { return bizday.NewCenter(cfg) }
+
+// NewBizDayFileCenter 从配置中心快照文件建业务日配置中心。
+func NewBizDayFileCenter(path string) (*BizDayCenter, error) { return bizday.NewFileCenter(path) }
+
+// BizDayOf 按租户口径计算时刻的业务日标签。
+func BizDayOf(t time.Time, r BizDayRule) string { return bizday.DayAt(t, r) }
+
+// NewDayQueue 建按业务日分批的补跑队列。
+func NewDayQueue(c *BizDayCenter) *DayQueue { return backfill.NewDayQueue(c) }

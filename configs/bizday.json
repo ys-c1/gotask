@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "updated_at": "2026-12-04T01:00:00Z",
+  "default": {
+    "tenant": "default",
+    "timezone": "Asia/Shanghai",
+    "cutoff": "06:00"
+  },
+  "tenants": {
+    "cn-cloud": { "tenant": "cn-cloud", "timezone": "Asia/Shanghai", "cutoff": "04:00" },
+    "us-store": { "tenant": "us-store", "timezone": "America/New_York", "cutoff": "07:00" },
+    "eu-store": { "tenant": "eu-store", "timezone": "Europe/Berlin", "cutoff": "03:00" },
+    "jp-retail": { "tenant": "jp-retail", "timezone": "Asia/Tokyo", "cutoff": "05:00" },
+    "sg-market": { "tenant": "sg-market", "timezone": "Asia/Singapore", "cutoff": "06:00" },
+    "forwarder": { "tenant": "forwarder", "timezone": "Asia/Kolkata", "cutoff": "05:00" },
+    "supply-hub": { "tenant": "supply-hub", "timezone": "UTC", "cutoff": "04:00" },
+    "latam": { "tenant": "latam", "timezone": "America/Sao_Paulo", "cutoff": "06:00" }
+  }
+}

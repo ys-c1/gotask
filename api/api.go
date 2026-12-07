@@ -5,6 +5,7 @@ import (
 	"gotask/internal/dag"
 	"gotask/internal/gate"
 	"gotask/internal/model"
+	"gotask/internal/outbox"
 	"gotask/internal/retry"
 	"gotask/internal/schedule"
 )
@@ -18,6 +19,15 @@ type (
 	Graph   = dag.Graph
 	Budget  = retry.Budget
 	Machine = gate.Machine
+
+	Effect        = outbox.Effect
+	Outbox        = outbox.Outbox
+	OutboxRule    = outbox.Rule
+	OutboxOptions = outbox.Options
+	DeferredFn    = outbox.DeferredFn
+	StepExecutor  = outbox.Executor
+	Sink          = outbox.Sink
+	FlushResult   = outbox.FlushResult
 )
 
 // Options 是所有可调参数的唯一入口。
@@ -52,3 +62,13 @@ func PlanCatchUp(p Plan, lastRun, now int) int { return schedule.Plan(p, lastRun
 
 // NewGate 建审批闸门。
 func NewGate(g Gate) (*Machine, error) { return gate.New(g) }
+
+// OpenOutbox 打开（或新建）落盘发件箱，重启后自动加载未提交的副作用。
+func OpenOutbox(path string, o OutboxOptions) (*Outbox, error) {
+	return outbox.Open(path, o)
+}
+
+// NewExecutor 建两阶段执行器：步骤重试成功后才把副作用落盘。
+func NewExecutor(box *Outbox, rules OutboxRule, delays []int, ok retry.Recoverable) (*StepExecutor, error) {
+	return outbox.NewExecutor(box, rules, delays, ok)
+}

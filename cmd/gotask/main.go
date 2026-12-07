@@ -5,13 +5,36 @@ import (
 	"os"
 
 	"gotask/api"
+	"gotask/internal/versionwindow"
 )
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: gotask demo")
+		usage()
 		os.Exit(2)
 	}
+	switch os.Args[1] {
+	case "demo":
+		runDemo()
+	case "version-window", "versionlab":
+		os.Exit(versionwindow.CLI(os.Args[2:]))
+	case "-h", "--help", "help":
+		usage()
+	default:
+		fmt.Fprintf(os.Stderr, "未知子命令：%s\n\n", os.Args[1])
+		usage()
+		os.Exit(2)
+	}
+}
+
+func usage() {
+	fmt.Fprintln(os.Stderr, "usage: gotask <demo|version-window> [flags]")
+	fmt.Fprintln(os.Stderr, "  demo            运行 DAG/退避/补跑/闸门演示（输出保持不变）")
+	fmt.Fprintln(os.Stderr, "  version-window  并行解析版本窗口实验：16% 错位锚点、跨度两端差值、文件头定窗与事务回滚")
+}
+
+// runDemo 保持历史演示输出不变（既有验证脚本会核对该输出）。
+func runDemo() {
 	g := api.NewGraph()
 	_ = g.Add(api.Step{Name: "fetch", Fn: func() error { fmt.Println("  fetch"); return nil }})
 	_ = g.Add(api.Step{Name: "clean", Deps: []string{"fetch"}, Fn: func() error { fmt.Println("  clean"); return nil },

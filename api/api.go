@@ -6,6 +6,7 @@ import (
 	"gotask/internal/gate"
 	"gotask/internal/model"
 	"gotask/internal/retry"
+	"gotask/internal/rollback"
 	"gotask/internal/schedule"
 )
 
@@ -18,6 +19,17 @@ type (
 	Graph   = dag.Graph
 	Budget  = retry.Budget
 	Machine = gate.Machine
+
+	// 迁移回滚点。
+	Point                 = rollback.Point
+	Batch                 = rollback.Batch
+	BatchRef              = rollback.BatchRef
+	RollbackLedger        = rollback.Ledger
+	RollbackField         = rollback.Field
+	RollbackAction        = rollback.Action
+	RollbackBatchReport   = rollback.BatchReport
+	RollbackCompareReport = rollback.CompareReport
+	RollbackExportRow     = rollback.ExportRow
 )
 
 // Options 是所有可调参数的唯一入口。
@@ -52,3 +64,21 @@ func PlanCatchUp(p Plan, lastRun, now int) int { return schedule.Plan(p, lastRun
 
 // NewGate 建审批闸门。
 func NewGate(g Gate) (*Machine, error) { return gate.New(g) }
+
+// --- 迁移回滚点 ---
+
+// NewRollbackLedger 建回滚点账本。
+func NewRollbackLedger() *RollbackLedger { return rollback.NewLedger() }
+
+// RollbackFields 返回回滚点必须记录的字段集合。
+func RollbackFields() []RollbackField { return rollback.CapturedFields() }
+
+// CompareRollbackPolicies 把「按批次落点」与「只在结束整体落点」两版摊开核对。
+func CompareRollbackPolicies() (withPoints, withoutPoints RollbackCompareReport) {
+	return rollback.DefaultDesign().Compare()
+}
+
+// ExportRollbackPoints 导出回滚点清单，评审时逐条核对。
+func ExportRollbackPoints(l *RollbackLedger) []RollbackExportRow {
+	return rollback.Export(l)
+}

@@ -2,6 +2,8 @@
 package api
 
 import (
+	"gotask/internal/approval"
+	"gotask/internal/audit"
 	"gotask/internal/dag"
 	"gotask/internal/gate"
 	"gotask/internal/model"
@@ -18,7 +20,29 @@ type (
 	Graph   = dag.Graph
 	Budget  = retry.Budget
 	Machine = gate.Machine
+
+	// 批量审批（逐条规则 + 逐条约事务 + 逐条独立回滚）。
+	ApprovalService  = approval.Service
+	ApprovalOptions  = approval.Options
+	BatchRequest     = approval.BatchRequest
+	BatchResult      = approval.BatchResult
+	ApprovalChange   = approval.Change
+	ApprovalOperator = approval.Operator
+	RuleSet          = approval.RuleSet
+	AuditLog         = audit.Log
 )
+
+// NewApprovalService 建批量审批服务（零值选项即安全默认：默认规则集/内存存储/哈希链审计）。
+func NewApprovalService(o approval.Options) *approval.Service { return approval.New(o) }
+
+// DefaultApprovalRuleSet 返回批量审批必须逐条执行的默认规则集（含 FieldSet 字段集合）。
+func DefaultApprovalRuleSet() *approval.RuleSet { return approval.DefaultRuleSet() }
+
+// NewAuditLog 建哈希链审计日志。
+func NewAuditLog() *audit.Log { return audit.New() }
+
+// NewScenario200 构造 200 条复核场景（36 条违规=18%，含 5 条高风险）。
+func NewScenario200() []approval.Change { return approval.NewScenario200() }
 
 // Options 是所有可调参数的唯一入口。
 type Options struct {

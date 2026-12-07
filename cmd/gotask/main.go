@@ -9,8 +9,12 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: gotask demo")
+		fmt.Fprintln(os.Stderr, "usage: gotask demo|migration")
 		os.Exit(2)
+	}
+	if os.Args[1] == "migration" {
+		runMigrationDemo()
+		return
 	}
 	g := api.NewGraph()
 	_ = g.Add(api.Step{Name: "fetch", Fn: func() error { fmt.Println("  fetch"); return nil }})
